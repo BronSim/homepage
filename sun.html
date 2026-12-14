@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Východ a západ Slunce – Pardubice</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #222; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 14px 18px; width: 100%; max-width: 850px; box-sizing: border-box; }
+        .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        h2 { margin: 0; font-size: 1rem; }
+        .leg { display: flex; gap: 14px; font-size: 0.85rem; font-weight: 600; }
+        canvas { width: 100%; height: 250px; display: block; cursor: crosshair; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="top">
+            <h2>Graf A: Krátkodobý přehled (-14 dní až +21 dní)</h2>
+            <div class="leg">
+                <span style="color:#E65100">― Západ (levá osa)</span>
+                <span style="color:#1565C0">― Východ (pravá osa)</span>
+                <span style="color:#2e7d32">┊ Dnes</span>
+            </div>
+        </div>
+        <canvas id="chartA"></canvas>
+    </div>
+
+    <div class="card">
+        <div class="top">
+            <h2>Graf B: Dlouhodobý přehled (-2 měsíce až +4 měsíce)</h2>
+            <div class="leg">
+                <span style="color:#E65100">― Západ (levá osa)</span>
+                <span style="color:#1565C0">― Východ (pravá osa)</span>
+                <span style="color:#2e7d32">┊ Dnes</span>
+            </div>
+        </div>
+        <canvas id="chartB"></canvas>
+    </div>
+    <script>
+        const LAT = 50.0343, LON = 15.7812; // Pardubice
+
+        function sunTimes(date) {
+            const rad = Math.PI / 180, dayMs = 86400000, J1970 = 2440588, J2000 = 2451545;
+            const d = (date.valueOf() / dayMs - 0.5 + J1970) - J2000;
+            const lw = rad * -LON, phi = rad * LAT;
+            const n = Math.round(d - 0.0009 - lw / (2 * Math.PI));
+            const ds = 0.0009 + lw / (2 * Math.PI) + n;
+            const M = rad * (357.5291 + 0.98560028 * ds);
+            const C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+            const L = M + C + rad * 102.9372 + Math.PI;
+            const Jt = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+            const dec = Math.asin(Math.sin(L) * Math.sin(rad * 23.4397));
+            const w0 = Math.acos((Math.sin(rad * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+            const Jset = J2000 + 0.0009 + (w0 + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+            const toH = j => { const dt = new Date((j + 0.5 - J1970) * dayMs); return dt.getHours() + dt.getMinutes() / 60 + dt.getSeconds() / 3600; };
+            return { rise: toH(Jt - (Jset - Jt)), set: toH(Jset) };
+        }
+
+        const fmt = h => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+        function drawChart(id, start, end, step) {
+            const canvas = document.getElementById(id), data = [];
+            const today = new Date(); today.setHours(12, 0, 0, 0);
+            const cur = new Date(start); cur.setHours(12, 0, 0, 0);
+            while (cur <= end) {
+                const t = sunTimes(cur);
+                data.push({ lbl: `${cur.getDate()}. ${cur.getMonth() + 1}.`, today: cur.getTime() === today.getTime(), set: t.set, rise: t.rise });
+                cur.setDate(cur.getDate() + 1);
+            }
+
+            let hover = -1;
+            const render = () => {
+                const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
+                canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+                const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+                const W = r.width, H = r.height, p = { t: 22, r: 50, b: 26, l: 50 }, pW = W - p.l - p.r, pH = H - p.t - p.b;
+
+                const sMin = Math.min(...data.map(d => d.set)), sMax = Math.max(...data.map(d => d.set)), sPad = (sMax - sMin) * 0.08 || 0.1;
+                const rMin = Math.min(...data.map(d => d.rise)), rMax = Math.max(...data.map(d => d.rise)), rPad = (rMax - rMin) * 0.08 || 0.1;
+                const y1Min = sMin - sPad, y1Max = sMax + sPad, y2Min = rMin - rPad, y2Max = rMax + rPad;
+
+                const gx = i => p.l + (i / (data.length - 1)) * pW;
+                const gy1 = v => p.t + pH - ((v - y1Min) / (y1Max - y1Min)) * pH;
+                const gy2 = v => p.t + pH - ((v - y2Min) / (y2Max - y2Min)) * pH;
+
+                ctx.clearRect(0, 0, W, H); ctx.font = '12px system-ui, sans-serif';
+                for (let i = 0; i <= 5; i++) {
+                    const ratio = i / 5, y = p.t + pH - ratio * pH;
+                    ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(W - p.r, y); ctx.stroke();
+                    ctx.fillStyle = '#E65100'; ctx.textAlign = 'right'; ctx.fillText(fmt(y1Min + ratio * (y1Max - y1Min)), p.l - 6, y + 4);
+                    ctx.fillStyle = '#1565C0'; ctx.textAlign = 'left'; ctx.fillText(fmt(y2Min + ratio * (y2Max - y2Min)), W - p.r + 6, y + 4);
+                }
+
+                ctx.fillStyle = '#555'; ctx.textAlign = 'center';
+                data.forEach((d, i) => { if (i % step === 0 || i === data.length - 1) ctx.fillText(d.lbl, gx(i), H - 7); });
+
+                const tIdx = data.findIndex(d => d.today);
+                if (tIdx !== -1) {
+                    const tx = gx(tIdx); ctx.save(); ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+                    ctx.beginPath(); ctx.moveTo(tx, p.t); ctx.lineTo(tx, p.t + pH); ctx.stroke();
+                    ctx.fillStyle = '#2e7d32'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('Dnes', tx, p.t - 6); ctx.restore();
+                }
+
+                const line = (key, gy, col) => {
+                    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
+                    data.forEach((d, i) => i === 0 ? ctx.moveTo(gx(i), gy(d[key])) : ctx.lineTo(gx(i), gy(d[key]))); ctx.stroke();
+                };
+                line('set', gy1, '#E65100'); line('rise', gy2, '#1565C0');
+
+                if (hover >= 0 && hover < data.length) {
+                    const d = data[hover], hx = gx(hover);
+                    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, p.t); ctx.lineTo(hx, p.t + pH); ctx.stroke();
+                    ctx.fillStyle = '#E65100'; ctx.beginPath(); ctx.arc(hx, gy1(d.set), 4, 0, 6.28); ctx.fill();
+                    ctx.fillStyle = '#1565C0'; ctx.beginPath(); ctx.arc(hx, gy2(d.rise), 4, 0, 6.28); ctx.fill();
+                    const txt = `${d.lbl} | Západ: ${fmt(d.set)} | Východ: ${fmt(d.rise)}`;
+                    ctx.font = 'bold 12px system-ui, sans-serif'; const bW = ctx.measureText(txt).width + 14;
+                    const bX = Math.min(Math.max(hx - bW / 2, p.l), W - p.r - bW);
+                    ctx.fillStyle = 'rgba(30,30,30,0.9)'; ctx.fillRect(bX, p.t + 4, bW, 22);
+                    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, bX + 7, p.t + 19);
+                }
+            };
+
+            canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(), idx = Math.round(((e.clientX - r.left - 50) / (r.width - 100)) * (data.length - 1)); hover = (idx >= 0 && idx < data.length) ? idx : -1; render(); };
+            canvas.onmouseleave = () => { hover = -1; render(); };
+            window.addEventListener('resize', render); render();
+        }
+
+        const now = new Date();
+        const sA = new Date(now); sA.setDate(now.getDate() - 14); const eA = new Date(now); eA.setDate(now.getDate() + 21);
+        drawChart('chartA', sA, eA, 4);
+
+        const sB = new Date(now); sB.setMonth(now.getMonth() - 2); const eB = new Date(now); eB.setMonth(now.getMonth() + 4);
+        drawChart('chartB', sB, eB, 14);
+    </script>
+</body>
+</html>
