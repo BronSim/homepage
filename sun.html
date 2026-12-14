@@ -18,8 +18,8 @@
         <div class="top">
             <h2>Graf A: Krátkodobý přehled (-14 dní až +21 dní)</h2>
             <div class="leg">
-                <span style="color:#42a5f5">― Západ (levá osa)</span>
-                <span style="color:#ff7043">― Východ (pravá osa)</span>
+                <span style="color:#fdd835">― Východ (levá osa)</span>
+                <span style="color:#42a5f5">― Západ (pravá osa)</span>
                 <span style="color:#66bb6a">┊ Dnes</span>
             </div>
         </div>
@@ -30,13 +30,14 @@
         <div class="top">
             <h2>Graf B: Dlouhodobý přehled (-2 měsíce až +4 měsíce)</h2>
             <div class="leg">
-                <span style="color:#42a5f5">― Západ (levá osa)</span>
-                <span style="color:#ff7043">― Východ (pravá osa)</span>
+                <span style="color:#fdd835">― Východ (levá osa)</span>
+                <span style="color:#42a5f5">― Západ (pravá osa)</span>
                 <span style="color:#66bb6a">┊ Dnes</span>
             </div>
         </div>
         <canvas id="chartB"></canvas>
     </div>
+
     <script>
         const LAT = 50.0343, LON = 15.7812; // Pardubice
 
@@ -65,7 +66,7 @@
             const cur = new Date(start); cur.setHours(12, 0, 0, 0);
             while (cur <= end) {
                 const t = sunTimes(cur);
-                data.push({ lbl: `${cur.getDate()}. ${cur.getMonth() + 1}.`, today: cur.getTime() === today.getTime(), set: t.set, rise: t.rise });
+                data.push({ lbl: `${cur.getDate()}. ${cur.getMonth() + 1}.`, today: cur.getTime() === today.getTime(), rise: t.rise, set: t.set });
                 cur.setDate(cur.getDate() + 1);
             }
 
@@ -76,9 +77,9 @@
                 const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
                 const W = r.width, H = r.height, p = { t: 22, r: 50, b: 26, l: 50 }, pW = W - p.l - p.r, pH = H - p.t - p.b;
 
-                const sMin = Math.min(...data.map(d => d.set)), sMax = Math.max(...data.map(d => d.set)), sPad = (sMax - sMin) * 0.08 || 0.1;
                 const rMin = Math.min(...data.map(d => d.rise)), rMax = Math.max(...data.map(d => d.rise)), rPad = (rMax - rMin) * 0.08 || 0.1;
-                const y1Min = sMin - sPad, y1Max = sMax + sPad, y2Min = rMin - rPad, y2Max = rMax + rPad;
+                const sMin = Math.min(...data.map(d => d.set)), sMax = Math.max(...data.map(d => d.set)), sPad = (sMax - sMin) * 0.08 || 0.1;
+                const y1Min = rMin - rPad, y1Max = rMax + rPad, y2Min = sMin - sPad, y2Max = sMax + sPad;
 
                 const gx = i => p.l + (i / (data.length - 1)) * pW;
                 const gy1 = v => p.t + pH - ((v - y1Min) / (y1Max - y1Min)) * pH;
@@ -88,8 +89,8 @@
                 for (let i = 0; i <= 5; i++) {
                     const ratio = i / 5, y = p.t + pH - ratio * pH;
                     ctx.strokeStyle = '#2a2a2a'; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(W - p.r, y); ctx.stroke();
-                    ctx.fillStyle = '#42a5f5'; ctx.textAlign = 'right'; ctx.fillText(fmt(y1Min + ratio * (y1Max - y1Min)), p.l - 6, y + 4);
-                    ctx.fillStyle = '#ff7043'; ctx.textAlign = 'left'; ctx.fillText(fmt(y2Min + ratio * (y2Max - y2Min)), W - p.r + 6, y + 4);
+                    ctx.fillStyle = '#fdd835'; ctx.textAlign = 'right'; ctx.fillText(fmt(y1Min + ratio * (y1Max - y1Min)), p.l - 6, y + 4);
+                    ctx.fillStyle = '#42a5f5'; ctx.textAlign = 'left'; ctx.fillText(fmt(y2Min + ratio * (y2Max - y2Min)), W - p.r + 6, y + 4);
                 }
 
                 ctx.fillStyle = '#999999'; ctx.textAlign = 'center';
@@ -106,14 +107,14 @@
                     ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
                     data.forEach((d, i) => i === 0 ? ctx.moveTo(gx(i), gy(d[key])) : ctx.lineTo(gx(i), gy(d[key]))); ctx.stroke();
                 };
-                line('set', gy1, '#42a5f5'); line('rise', gy2, '#ff7043');
+                line('rise', gy1, '#fdd835'); line('set', gy2, '#42a5f5');
 
                 if (hover >= 0 && hover < data.length) {
                     const d = data[hover], hx = gx(hover);
                     ctx.strokeStyle = '#666666'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, p.t); ctx.lineTo(hx, p.t + pH); ctx.stroke();
-                    ctx.fillStyle = '#42a5f5'; ctx.beginPath(); ctx.arc(hx, gy1(d.set), 4, 0, 6.28); ctx.fill();
-                    ctx.fillStyle = '#ff7043'; ctx.beginPath(); ctx.arc(hx, gy2(d.rise), 4, 0, 6.28); ctx.fill();
-                    const txt = `${d.lbl} | Západ: ${fmt(d.set)} | Východ: ${fmt(d.rise)}`;
+                    ctx.fillStyle = '#fdd835'; ctx.beginPath(); ctx.arc(hx, gy1(d.rise), 4, 0, 6.28); ctx.fill();
+                    ctx.fillStyle = '#42a5f5'; ctx.beginPath(); ctx.arc(hx, gy2(d.set), 4, 0, 6.28); ctx.fill();
+                    const txt = `${d.lbl} | Východ: ${fmt(d.rise)} | Západ: ${fmt(d.set)}`;
                     ctx.font = 'bold 12px system-ui, sans-serif'; const bW = ctx.measureText(txt).width + 14;
                     const bX = Math.min(Math.max(hx - bW / 2, p.l), W - p.r - bW);
                     ctx.fillStyle = 'rgba(40,40,40,0.95)'; ctx.fillRect(bX, p.t + 4, bW, 22);
@@ -136,3 +137,4 @@
     </script>
 </body>
 </html>
+
