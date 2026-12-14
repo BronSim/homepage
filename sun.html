@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Východ a západ Slunce – Pardubice</title>
+    <title>Východ a západ Slunce – Pardubice (Dark)</title>
     <style>
-        body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #222; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-        .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 14px 18px; width: 100%; max-width: 850px; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #000000; color: #e0e0e0; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .card { background: #141414; border: 1px solid #2a2a2a; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.6); padding: 14px 18px; width: 100%; max-width: 850px; box-sizing: border-box; }
         .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-        h2 { margin: 0; font-size: 1rem; }
+        h2 { margin: 0; font-size: 1rem; color: #f0f0f0; }
         .leg { display: flex; gap: 14px; font-size: 0.85rem; font-weight: 600; }
         canvas { width: 100%; height: 250px; display: block; cursor: crosshair; }
     </style>
@@ -18,9 +18,9 @@
         <div class="top">
             <h2>Graf A: Krátkodobý přehled (-14 dní až +21 dní)</h2>
             <div class="leg">
-                <span style="color:#E65100">― Západ (levá osa)</span>
-                <span style="color:#1565C0">― Východ (pravá osa)</span>
-                <span style="color:#2e7d32">┊ Dnes</span>
+                <span style="color:#42a5f5">― Západ (levá osa)</span>
+                <span style="color:#ff7043">― Východ (pravá osa)</span>
+                <span style="color:#66bb6a">┊ Dnes</span>
             </div>
         </div>
         <canvas id="chartA"></canvas>
@@ -30,9 +30,9 @@
         <div class="top">
             <h2>Graf B: Dlouhodobý přehled (-2 měsíce až +4 měsíce)</h2>
             <div class="leg">
-                <span style="color:#E65100">― Západ (levá osa)</span>
-                <span style="color:#1565C0">― Východ (pravá osa)</span>
-                <span style="color:#2e7d32">┊ Dnes</span>
+                <span style="color:#42a5f5">― Západ (levá osa)</span>
+                <span style="color:#ff7043">― Východ (pravá osa)</span>
+                <span style="color:#66bb6a">┊ Dnes</span>
             </div>
         </div>
         <canvas id="chartB"></canvas>
@@ -87,37 +87,38 @@
                 ctx.clearRect(0, 0, W, H); ctx.font = '12px system-ui, sans-serif';
                 for (let i = 0; i <= 5; i++) {
                     const ratio = i / 5, y = p.t + pH - ratio * pH;
-                    ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(W - p.r, y); ctx.stroke();
-                    ctx.fillStyle = '#E65100'; ctx.textAlign = 'right'; ctx.fillText(fmt(y1Min + ratio * (y1Max - y1Min)), p.l - 6, y + 4);
-                    ctx.fillStyle = '#1565C0'; ctx.textAlign = 'left'; ctx.fillText(fmt(y2Min + ratio * (y2Max - y2Min)), W - p.r + 6, y + 4);
+                    ctx.strokeStyle = '#2a2a2a'; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(W - p.r, y); ctx.stroke();
+                    ctx.fillStyle = '#42a5f5'; ctx.textAlign = 'right'; ctx.fillText(fmt(y1Min + ratio * (y1Max - y1Min)), p.l - 6, y + 4);
+                    ctx.fillStyle = '#ff7043'; ctx.textAlign = 'left'; ctx.fillText(fmt(y2Min + ratio * (y2Max - y2Min)), W - p.r + 6, y + 4);
                 }
 
-                ctx.fillStyle = '#555'; ctx.textAlign = 'center';
+                ctx.fillStyle = '#999999'; ctx.textAlign = 'center';
                 data.forEach((d, i) => { if (i % step === 0 || i === data.length - 1) ctx.fillText(d.lbl, gx(i), H - 7); });
 
                 const tIdx = data.findIndex(d => d.today);
                 if (tIdx !== -1) {
-                    const tx = gx(tIdx); ctx.save(); ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+                    const tx = gx(tIdx); ctx.save(); ctx.strokeStyle = '#66bb6a'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
                     ctx.beginPath(); ctx.moveTo(tx, p.t); ctx.lineTo(tx, p.t + pH); ctx.stroke();
-                    ctx.fillStyle = '#2e7d32'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('Dnes', tx, p.t - 6); ctx.restore();
+                    ctx.fillStyle = '#66bb6a'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.fillText('Dnes', tx, p.t - 6); ctx.restore();
                 }
 
                 const line = (key, gy, col) => {
                     ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
                     data.forEach((d, i) => i === 0 ? ctx.moveTo(gx(i), gy(d[key])) : ctx.lineTo(gx(i), gy(d[key]))); ctx.stroke();
                 };
-                line('set', gy1, '#E65100'); line('rise', gy2, '#1565C0');
+                line('set', gy1, '#42a5f5'); line('rise', gy2, '#ff7043');
 
                 if (hover >= 0 && hover < data.length) {
                     const d = data[hover], hx = gx(hover);
-                    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, p.t); ctx.lineTo(hx, p.t + pH); ctx.stroke();
-                    ctx.fillStyle = '#E65100'; ctx.beginPath(); ctx.arc(hx, gy1(d.set), 4, 0, 6.28); ctx.fill();
-                    ctx.fillStyle = '#1565C0'; ctx.beginPath(); ctx.arc(hx, gy2(d.rise), 4, 0, 6.28); ctx.fill();
+                    ctx.strokeStyle = '#666666'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, p.t); ctx.lineTo(hx, p.t + pH); ctx.stroke();
+                    ctx.fillStyle = '#42a5f5'; ctx.beginPath(); ctx.arc(hx, gy1(d.set), 4, 0, 6.28); ctx.fill();
+                    ctx.fillStyle = '#ff7043'; ctx.beginPath(); ctx.arc(hx, gy2(d.rise), 4, 0, 6.28); ctx.fill();
                     const txt = `${d.lbl} | Západ: ${fmt(d.set)} | Východ: ${fmt(d.rise)}`;
                     ctx.font = 'bold 12px system-ui, sans-serif'; const bW = ctx.measureText(txt).width + 14;
                     const bX = Math.min(Math.max(hx - bW / 2, p.l), W - p.r - bW);
-                    ctx.fillStyle = 'rgba(30,30,30,0.9)'; ctx.fillRect(bX, p.t + 4, bW, 22);
-                    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, bX + 7, p.t + 19);
+                    ctx.fillStyle = 'rgba(40,40,40,0.95)'; ctx.fillRect(bX, p.t + 4, bW, 22);
+                    ctx.strokeStyle = '#555'; ctx.strokeRect(bX, p.t + 4, bW, 22);
+                    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.fillText(txt, bX + 7, p.t + 19);
                 }
             };
 
